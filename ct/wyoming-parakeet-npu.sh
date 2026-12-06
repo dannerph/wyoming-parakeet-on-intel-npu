@@ -68,7 +68,12 @@ fi
 pct exec "$CTID" -- sed -i "s/^LANGUAGE=.*/LANGUAGE=${var_language}/" /etc/default/wyoming-parakeet-npu
 pct stop "$CTID"
 pct start "$CTID"
-pct exec "$CTID" -- systemctl start --no-block wyoming-parakeet-npu.service
+for _ in $(seq 1 30); do
+  pct exec "$CTID" -- systemctl is-system-running --wait 2>&1 | grep -qE '^(running|degraded)$' && break
+  sleep 2
+done
+# The unit is enabled and starts on boot; this only avoids waiting for it.
+pct exec "$CTID" -- systemctl start --no-block wyoming-parakeet-npu.service || true
 msg_ok "Configured NPU passthrough and language (${var_language})"
 
 description
