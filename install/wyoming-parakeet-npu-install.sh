@@ -9,6 +9,18 @@ color
 verb_ip6
 catch_errors
 
+download_or_fail() {
+  local url="$1" destination="$2" description="$3" http_status curl_rc
+  if http_status="$(curl --fail --location --silent --show-error \
+    --output "$destination" --write-out '%{http_code}' "$url")"; then
+    return 0
+  else
+    curl_rc=$?
+    msg_error "${description} request failed: HTTP ${http_status:-unknown}, curl exit ${curl_rc}: ${url}"
+    return "$curl_rc"
+  fi
+}
+
 setting_up_container
 network_check
 update_os
@@ -37,19 +49,35 @@ mkdir -p "$DOWNLOAD_DIR"
 cd "$DOWNLOAD_DIR"
 
 RELEASE_API_URL="https://api.github.com/repos/intel/linux-npu-driver/releases/tags/v${NPU_VERSION}"
-RELEASE_URL="$(curl -fsSL "$RELEASE_API_URL" |
-  python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((a["browser_download_url"] for a in d.get("assets",[]) if a["name"].endswith("ubuntu2604.tar.gz")), ""))')"
+RELEASE_JSON="${DOWNLOAD_DIR}/release.json"
+if ! API_STATUS="$(curl --fail --location --silent --show-error \
+  --output "$RELEASE_JSON" --write-out '%{http_code}' "$RELEASE_API_URL")"; then
+  msg_error "Could not fetch Intel NPU release metadata: ${RELEASE_API_URL} (HTTP ${API_STATUS:-unknown})"
+  exit 1
+fi
+RELEASE_URL="$(python3 - "$RELEASE_JSON" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as release_file:
+    release = json.load(release_file)
+
+print(next((asset["browser_download_url"] for asset in release.get("assets", [])
+            if asset["name"].endswith("ubuntu2604.tar.gz")), ""))
+PY
+)"
+rm -f "$RELEASE_JSON"
 if [[ -z "$RELEASE_URL" ]]; then
   msg_error "Could not find the Ubuntu 26.04 driver archive for Intel NPU driver ${NPU_VERSION}."
   exit 1
 fi
 
-$STD curl -fL "$RELEASE_URL" -o npu-driver.tar.gz
+download_or_fail "$RELEASE_URL" "${DOWNLOAD_DIR}/npu-driver.tar.gz" "Intel NPU driver archive"
 $STD tar -xzf npu-driver.tar.gz
 $STD apt-get install -y ./*.deb
 
 LEVEL_ZERO_URL="https://snapshot.ppa.launchpadcontent.net/kobuk-team/intel-graphics/ubuntu/20261110T100000Z/pool/main/l/level-zero-loader/libze1_${LEVEL_ZERO_VERSION}-1~26.04~ppa1_amd64.deb"
-$STD curl -fL "$LEVEL_ZERO_URL" -o libze1.deb
+download_or_fail "$LEVEL_ZERO_URL" "${DOWNLOAD_DIR}/libze1.deb" "Level Zero package"
 $STD apt-get install -y ./libze1.deb
 ldconfig
 msg_ok "Installed Intel NPU userspace driver and Level Zero"
