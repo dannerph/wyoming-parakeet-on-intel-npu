@@ -27,42 +27,6 @@ variables
 color
 catch_errors
 
-function select_language() {
-  local choice
-  choice=$(whiptail --backtitle "Proxmox VE Helper Scripts" \
-    --title "DEFAULT LANGUAGE" \
-    --radiolist "\nSelect default transcription language (Home Assistant can still override per request):\n" 22 68 12 \
-    "de" "German (Deutsch)" ON \
-    "en" "English" OFF \
-    "es" "Spanish (Español)" OFF \
-    "fr" "French (Français)" OFF \
-    "it" "Italian (Italiano)" OFF \
-    "nl" "Dutch (Nederlands)" OFF \
-    "pl" "Polish (Polski)" OFF \
-    "pt" "Portuguese (Português)" OFF \
-    "ru" "Russian (Русский)" OFF \
-    "uk" "Ukrainian (Українська)" OFF \
-    "cs" "Czech (Čeština)" OFF \
-    "da" "Danish (Dansk)" OFF \
-    "sv" "Swedish (Svenska)" OFF \
-    "fi" "Finnish (Suomi)" OFF \
-    "el" "Greek (Ελληνικά)" OFF \
-    "hu" "Hungarian (Magyar)" OFF \
-    "ro" "Romanian (Română)" OFF \
-    "bg" "Bulgarian (Български)" OFF \
-    "hr" "Croatian (Hrvatski)" OFF \
-    "sk" "Slovak (Slovenčina)" OFF \
-    "sl" "Slovenian (Slovenščina)" OFF \
-    "et" "Estonian (Eesti)" OFF \
-    "lv" "Latvian (Latviešu)" OFF \
-    "lt" "Lithuanian (Lietuvių)" OFF \
-    "mt" "Maltese (Malti)" OFF \
-    3>&1 1>&2 2>&3) || exit 1
-
-  var_language="$choice"
-  echo -e "${DGN}Using default language: ${BGN}${var_language}${CL}"
-}
-
 function update_script() {
   header_info
   check_container_storage
@@ -89,7 +53,6 @@ if [[ ! -c /dev/accel/accel0 ]]; then
   exit 1
 fi
 
-select_language
 build_container
 
 msg_info "Configuring Intel NPU passthrough and language"

@@ -65,7 +65,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/dannerph/wyoming-parakee
 
 The installer creates a privileged Ubuntu 26.04 LTS LXC and installs the Python application, Level Zero loader, and Intel NPU userspace driver directly—there is no Docker inside the LXC. It configures `/dev/accel/accel0` passthrough when the host device is present and publishes the Wyoming service on port `10300`. A privileged LXC is required for this device passthrough. The LXC is allocated 8 GB RAM; the first model download is about 3.2 GB and the initial NPU compilation can take a minute or more.
 
-Before running it, verify that `/dev/accel/accel0` exists on the Proxmox host and that the `intel_vpu` driver is loaded; the installer stops before creating the LXC if the device is missing. Choose a default language in the installer's menu. Change the language and bucket sizes later in `/etc/default/wyoming-parakeet-npu` inside the LXC. The first boot model download and NPU compilation run under systemd; follow progress with `journalctl -fu wyoming-parakeet-npu`.
+Before running it, verify that `/dev/accel/accel0` exists on the Proxmox host and that the `intel_vpu` driver is loaded; the installer stops before creating the LXC if the device is missing. The default language is `de`; pick another one by prefixing the command with `var_language=en` (any supported code). Change the language and bucket sizes later in `/etc/default/wyoming-parakeet-npu` inside the LXC. The first boot model download and NPU compilation run under systemd; follow progress with `journalctl -fu wyoming-parakeet-npu`.
 
 ### Use from Home Assistant
 
