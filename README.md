@@ -55,6 +55,18 @@ First boot downloads ~3.2 GB of model files from HuggingFace and compiles the 5 
 
 See [`docker-compose.example.yml`](./docker-compose.example.yml).
 
+### Install as a Proxmox LXC
+
+On a Proxmox host with an Intel NPU, run the community-style installer as root:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/dannerph/wyoming-parakeet-on-intel-npu/main/ct/wyoming-parakeet-npu.sh)"
+```
+
+The installer creates a privileged Ubuntu 26.04 LTS LXC and installs the Python application, Level Zero loader, and Intel NPU userspace driver directly—there is no Docker inside the LXC. It configures `/dev/accel/accel0` passthrough when the host device is present and publishes the Wyoming service on port `10300`. A privileged LXC is required for this device passthrough. The LXC is allocated 8 GB RAM; the first model download is about 3.2 GB and the initial NPU compilation can take a minute or more.
+
+Before running it, verify that `/dev/accel/accel0` exists on the Proxmox host and that the `intel_vpu` driver is loaded; the installer stops before creating the LXC if the device is missing. Choose a default language in the installer's menu. Change the language and bucket sizes later in `/etc/default/wyoming-parakeet-npu` inside the LXC. The first boot model download and NPU compilation run under systemd; follow progress with `journalctl -fu wyoming-parakeet-npu`.
+
 ### Use from Home Assistant
 
 In the Wyoming integration, point the Speech-to-Text endpoint at `tcp://<host>:10300`. The default language served by the model is set via `LANGUAGE=` (default `en`); per-request languages from HA override the default automatically.
@@ -112,7 +124,7 @@ The NPU draws about half the package power of the CPU during transcription, runs
 ## Building from source
 
 ```bash
-git clone https://github.com/cibernox/wyoming-parakeet-on-intel-npu.git
+git clone https://github.com/dannerph/wyoming-parakeet-on-intel-npu.git
 cd wyoming-parakeet-on-intel-npu
 docker build -t wyoming-parakeet-npu:dev .
 ```

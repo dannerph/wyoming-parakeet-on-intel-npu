@@ -53,7 +53,7 @@ The container needs access to the device node. The image runs as root inside the
 
 ## Proxmox LXC passthrough
 
-If you're running Docker inside a Proxmox LXC container (a common self-hosted layout), the LXC needs the NPU device passed through first.
+Any Proxmox LXC running this service needs the NPU device passed through first, whether the application is installed directly in the LXC or run in Docker inside it.
 
 Edit `/etc/pve/lxc/<vmid>.conf`:
 
@@ -67,7 +67,7 @@ Where `gid=992` should match the `render` group inside the LXC (`getent group re
 pct reboot <vmid>
 ```
 
-After this, both `/dev/accel/accel0` should be visible inside the LXC and Docker can passthrough as normal.
+After this, `/dev/accel/accel0` should be visible inside the LXC. The native systemd service or Docker can then access it.
 
 ## Memory
 

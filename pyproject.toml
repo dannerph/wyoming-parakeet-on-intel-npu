@@ -30,8 +30,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/cibernox/wyoming-parakeet-on-intel-npu"
-Issues = "https://github.com/cibernox/wyoming-parakeet-on-intel-npu/issues"
+Homepage = "https://github.com/dannerph/wyoming-parakeet-on-intel-npu"
+Issues = "https://github.com/dannerph/wyoming-parakeet-on-intel-npu/issues"
 
 [project.scripts]
 wyoming-parakeet-npu = "wyoming_parakeet_npu.__main__:main"

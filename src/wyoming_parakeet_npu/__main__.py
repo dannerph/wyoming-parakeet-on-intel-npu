@@ -47,8 +47,8 @@ def _build_wyoming_info(default_language: str) -> Info:
         name="parakeet-npu",
         description="Parakeet TDT 0.6B v3 multilingual on Intel NPU (OpenVINO)",
         attribution=Attribution(
-            name="cibernox/wyoming-parakeet-on-intel-npu",
-            url="https://github.com/cibernox/wyoming-parakeet-on-intel-npu",
+            name="dannerph/wyoming-parakeet-on-intel-npu",
+            url="https://github.com/dannerph/wyoming-parakeet-on-intel-npu",
         ),
         installed=True,
         version=__version__,

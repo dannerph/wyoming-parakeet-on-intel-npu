@@ -3,6 +3,7 @@
 Run once on first start (from docker-entrypoint.sh) to populate /data with
 everything the server needs. Idempotent — skips files that already exist.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -11,8 +12,8 @@ import sys
 import time
 from pathlib import Path
 
-
 HF_REPO = "istupakov/parakeet-tdt-0.6b-v3-onnx"
+# HF_REPO = "OpenVoiceOS/primeline-parakeet-onnx"
 
 # Files we need locally. Some are pulled by onnx-asr's HF auto-download for the
 # INT8 pipeline init, but we fetch all of them explicitly so the first run is
@@ -20,12 +21,12 @@ HF_REPO = "istupakov/parakeet-tdt-0.6b-v3-onnx"
 REQUIRED_FILES = [
     "config.json",
     "vocab.txt",
-    "nemo128.onnx",                  # Mel preprocessor (~140 KB)
-    "encoder-model.int8.onnx",       # INT8 encoder for onnx_asr pipeline init (~650 MB)
-    "decoder_joint-model.int8.onnx", # INT8 decoder for onnx_asr pipeline init (~18 MB)
-    "encoder-model.onnx",            # FP32 encoder graph (~41 MB)
-    "encoder-model.onnx.data",       # FP32 encoder weights (~2.4 GB external)
-    "decoder_joint-model.onnx",      # FP32 decoder/joint (~72 MB)
+    "nemo128.onnx",  # Mel preprocessor (~140 KB)
+    "encoder-model.int8.onnx",  # INT8 encoder for onnx_asr pipeline init (~650 MB)
+    "decoder_joint-model.int8.onnx",  # INT8 decoder for onnx_asr pipeline init (~18 MB)
+    "encoder-model.onnx",  # FP32 encoder graph (~41 MB)
+    "encoder-model.onnx.data",  # FP32 encoder weights (~2.4 GB external)
+    "decoder_joint-model.onnx",  # FP32 decoder/joint (~72 MB)
 ]
 
 
@@ -45,7 +46,7 @@ def download_if_missing(model_dir: Path) -> None:
             local_dir=str(model_dir),
         )
         print(
-            f"[bootstrap]   done in {time.perf_counter()-t0:.1f}s "
+            f"[bootstrap]   done in {time.perf_counter() - t0:.1f}s "
             f"({target.stat().st_size / 1e6:.1f} MB)",
             flush=True,
         )
@@ -55,7 +56,9 @@ def build_static_decoder_ir(model_dir: Path, out_dir: Path) -> None:
     """Static-reshape the FP32 decoder/joint to fixed shapes and save as OV IR."""
     out_xml = out_dir / "decoder-static.xml"
     if out_xml.exists() and out_xml.stat().st_size > 0:
-        print(f"[bootstrap] Static decoder IR exists at {out_xml}; skipping", flush=True)
+        print(
+            f"[bootstrap] Static decoder IR exists at {out_xml}; skipping", flush=True
+        )
         return
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -71,13 +74,15 @@ def build_static_decoder_ir(model_dir: Path, out_dir: Path) -> None:
     model = core.read_model(str(src))
     # Static shapes match the per-token decoder loop exactly: one frame of
     # encoder output, one previous token, two LSTM states.
-    model.reshape({
-        "encoder_outputs": [1, 1024, 1],
-        "targets": [1, 1],
-        "target_length": [1],
-        "input_states_1": [2, 1, 640],
-        "input_states_2": [2, 1, 640],
-    })
+    model.reshape(
+        {
+            "encoder_outputs": [1, 1024, 1],
+            "targets": [1, 1],
+            "target_length": [1],
+            "input_states_1": [2, 1, 640],
+            "input_states_2": [2, 1, 640],
+        }
+    )
     ov.save_model(model, str(out_xml))
     print(f"[bootstrap]   saved {out_xml}", flush=True)
 
