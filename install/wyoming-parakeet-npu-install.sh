@@ -93,7 +93,10 @@ APP_GIT_URL="https://github.com/dannerph/wyoming-parakeet-on-intel-npu.git"
 $STD git clone --depth 1 "$APP_GIT_URL" "$APP_DIR"
 $STD python3 -m venv "${APP_DIR}/.venv"
 $STD "${APP_DIR}/.venv/bin/pip" install --upgrade pip
-$STD "${APP_DIR}/.venv/bin/pip" install "$APP_DIR"
+# The NPU driver release is verified against this OpenVINO version; newer
+# plugins can crash (heap corruption) against an older compiler/driver.
+OPENVINO_VERSION="${OPENVINO_VERSION:-2026.4.1}"
+$STD "${APP_DIR}/.venv/bin/pip" install "$APP_DIR" "openvino==${OPENVINO_VERSION}"
 mkdir -p "$DATA_DIR"
 msg_ok "Installed Wyoming Parakeet"
 

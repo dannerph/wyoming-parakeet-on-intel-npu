@@ -114,15 +114,18 @@ async def main() -> None:
     )
 
     _LOGGER.info("wyoming-parakeet-on-intel-npu v%s", __version__)
-    available = ov.Core().available_devices
-    _LOGGER.info("OpenVINO devices available: %s", available)
-    if args.device not in available:
+    # Probe only the requested device: Core.available_devices instantiates every
+    # plugin, and the CPU plugin can crash (heap corruption) in some LXC setups.
+    try:
+        device_name = ov.Core().get_property(args.device, "FULL_DEVICE_NAME")
+    except Exception as exc:
         _LOGGER.error(
-            "Requested device %s not available (have %s). "
+            "Requested device %s not available (%s). "
             "Make sure the NPU device is passed through to the container.",
-            args.device, available,
+            args.device, exc,
         )
         sys.exit(1)
+    _LOGGER.info("OpenVINO device %s: %s", args.device, device_name)
 
     model_dir = os.path.join(args.data_dir, MODEL_NAME)
     encoder_onnx = os.path.join(model_dir, "encoder-model.onnx")
