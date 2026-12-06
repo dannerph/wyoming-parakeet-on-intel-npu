@@ -27,6 +27,13 @@ variables
 color
 catch_errors
 
+host_log() {
+  local message="$*"
+  local logfile="${BUILD_LOG:-/tmp/wyoming-parakeet-npu-proxmox.log}"
+  printf '[%s] %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$message" >>"$logfile"
+  msg_info "${message} (host log: ${logfile})"
+}
+
 function select_language() {
   local choice
   choice=$(whiptail --backtitle "Proxmox VE Helper Scripts" \
@@ -82,14 +89,18 @@ function update_script() {
   exit
 }
 
+host_log "Community Scripts setup wizard initialized; entering start()"
 start
+host_log "start() returned; checking host NPU and continuing install"
 
 if [[ ! -c /dev/accel/accel0 ]]; then
   msg_error "Intel NPU device /dev/accel/accel0 was not found on the Proxmox host. Load the intel_vpu driver before installing."
   exit 1
 fi
 
+host_log "Opening default language selection"
 select_language
+host_log "Language selected: ${var_language}; entering build_container()"
 BUILD_LOG="${BUILD_LOG:-/tmp/wyoming-parakeet-npu-proxmox.log}"
 printf '[%s] Starting build_container for %s (CTID=%s)\n' \
   "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$APP" "${CTID:-not-assigned}" >>"$BUILD_LOG"
