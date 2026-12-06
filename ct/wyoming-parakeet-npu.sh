@@ -90,7 +90,13 @@ if [[ ! -c /dev/accel/accel0 ]]; then
 fi
 
 select_language
+BUILD_LOG="${BUILD_LOG:-/tmp/wyoming-parakeet-npu-proxmox.log}"
+printf '[%s] Starting build_container for %s (CTID=%s)\n' \
+  "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$APP" "${CTID:-not-assigned}" >>"$BUILD_LOG"
+msg_info "Starting Proxmox LXC creation. Host-side logs: ${BUILD_LOG}${combined_log:+ and ${combined_log}}"
 build_container
+printf '[%s] build_container completed successfully (CTID=%s)\n' \
+  "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "${CTID:-unknown}" >>"$BUILD_LOG"
 
 msg_info "Configuring Intel NPU passthrough and language"
 render_gid="$(pct exec "$CTID" -- getent group render | cut -d: -f3 || true)"
