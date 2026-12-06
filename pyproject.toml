@@ -34,7 +34,7 @@ Homepage = "https://github.com/dannerph/wyoming-parakeet-on-intel-npu"
 Issues = "https://github.com/dannerph/wyoming-parakeet-on-intel-npu/issues"
 
 [project.scripts]
-wyoming-parakeet-npu = "wyoming_parakeet_npu.__main__:main"
+wyoming-parakeet-npu = "wyoming_parakeet_npu.__main__:run"
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]
