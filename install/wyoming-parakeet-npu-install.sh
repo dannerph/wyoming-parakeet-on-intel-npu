@@ -104,6 +104,7 @@ cat >/etc/default/wyoming-parakeet-npu <<EOF
 TZ=Etc/UTC
 LANGUAGE=en
 DEVICE=NPU
+MODEL_REPO=OpenVoiceOS/primeline-parakeet-onnx
 ENCODER_BUCKETS=5
 ENCODER_LAZY_BUCKETS=20
 WYOMING_URI=tcp://0.0.0.0:10300

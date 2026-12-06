@@ -30,7 +30,10 @@ from .shims import OpenVinoDecoderShim, OpenVinoEncoderShim
 
 _LOGGER = logging.getLogger(__name__)
 
-MODEL_NAME = "nemo-parakeet-tdt-0.6b-v3"
+MODEL_REPO = os.environ.get("MODEL_REPO", "OpenVoiceOS/primeline-parakeet-onnx")
+MODEL_NAME = MODEL_REPO.rsplit("/", 1)[-1]
+# The primeLine fine-tune is German-only; the NVIDIA original is multilingual.
+MODEL_LANGUAGES = ["de"] if "primeline" in MODEL_REPO.lower() else None
 SUPPORTED_LANGUAGES = (
     "en", "es", "fr", "de", "it", "pt", "nl", "pl", "ru", "uk",
     "bg", "hr", "cs", "da", "et", "fi", "el", "hu", "lv", "lt",
@@ -45,7 +48,7 @@ def _parse_buckets(s: str | None) -> list[float]:
 def _build_wyoming_info(default_language: str) -> Info:
     return Info(asr=[AsrProgram(
         name="parakeet-npu",
-        description="Parakeet TDT 0.6B v3 multilingual on Intel NPU (OpenVINO)",
+        description=f"{MODEL_NAME} (Parakeet TDT) on Intel NPU (OpenVINO)",
         attribution=Attribution(
             name="dannerph/wyoming-parakeet-on-intel-npu",
             url="https://github.com/dannerph/wyoming-parakeet-on-intel-npu",
@@ -54,13 +57,13 @@ def _build_wyoming_info(default_language: str) -> Info:
         version=__version__,
         models=[AsrModel(
             name=MODEL_NAME,
-            description=f"Multilingual ASR (default: {default_language})",
+            description=f"ASR (default language: {default_language})",
             attribution=Attribution(
                 name="NVIDIA NeMo (model) + onnx-asr (pipeline)",
-                url="https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx",
+                url=f"https://huggingface.co/{MODEL_REPO}",
             ),
             installed=True,
-            languages=list(SUPPORTED_LANGUAGES),
+            languages=MODEL_LANGUAGES or list(SUPPORTED_LANGUAGES),
             version="0.1",
         )],
     )])
@@ -129,7 +132,7 @@ async def main() -> None:
 
     model_dir = os.path.join(args.data_dir, MODEL_NAME)
     encoder_onnx = os.path.join(model_dir, "encoder-model.onnx")
-    decoder_ir = os.path.join(args.data_dir, "static_decoder", "decoder-static.xml")
+    decoder_ir = os.path.join(args.data_dir, "static_decoder", MODEL_NAME, "decoder-static.xml")
     cache_dir = os.path.join(args.data_dir, "ov_cache")
 
     for required, label in [(encoder_onnx, "FP32 encoder ONNX"),
@@ -146,7 +149,7 @@ async def main() -> None:
     #    immediately replace them).
     _LOGGER.info("Loading onnx_asr pipeline (model=%s, quantization=int8) ...", MODEL_NAME)
     model = onnx_asr.load_model(
-        model=MODEL_NAME,
+        model="nemo-conformer-tdt",
         path=model_dir,
         providers=["CPUExecutionProvider"],
         sess_options=onnxruntime.SessionOptions(),

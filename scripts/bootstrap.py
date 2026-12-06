@@ -12,8 +12,10 @@ import sys
 import time
 from pathlib import Path
 
-HF_REPO = "istupakov/parakeet-tdt-0.6b-v3-onnx"
-# HF_REPO = "OpenVoiceOS/primeline-parakeet-onnx"
+# Any onnx-asr "nemo-conformer-tdt" export with the same file layout works, e.g.
+# istupakov/parakeet-tdt-0.6b-v3-onnx (multilingual NVIDIA original).
+HF_REPO = os.environ.get("MODEL_REPO", "OpenVoiceOS/primeline-parakeet-onnx")
+MODEL_NAME = HF_REPO.rsplit("/", 1)[-1]
 
 # Files we need locally. Some are pulled by onnx-asr's HF auto-download for the
 # INT8 pipeline init, but we fetch all of them explicitly so the first run is
@@ -21,7 +23,6 @@ HF_REPO = "istupakov/parakeet-tdt-0.6b-v3-onnx"
 REQUIRED_FILES = [
     "config.json",
     "vocab.txt",
-    "nemo128.onnx",  # Mel preprocessor (~140 KB)
     "encoder-model.int8.onnx",  # INT8 encoder for onnx_asr pipeline init (~650 MB)
     "decoder_joint-model.int8.onnx",  # INT8 decoder for onnx_asr pipeline init (~18 MB)
     "encoder-model.onnx",  # FP32 encoder graph (~41 MB)
@@ -93,8 +94,8 @@ def main() -> None:
     args = ap.parse_args()
 
     data_dir = Path(args.data_dir)
-    model_dir = data_dir / "nemo-parakeet-tdt-0.6b-v3"
-    decoder_dir = data_dir / "static_decoder"
+    model_dir = data_dir / MODEL_NAME
+    decoder_dir = data_dir / "static_decoder" / MODEL_NAME
 
     download_if_missing(model_dir)
     build_static_decoder_ir(model_dir, decoder_dir)
